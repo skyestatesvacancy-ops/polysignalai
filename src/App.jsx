@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import { fetchPolymarketMarkets } from "./polymarket";
+import React, { useState, useMemo, useEffect } from 'react';
 import {
 TrendingUp,
 Activity,
@@ -186,8 +187,8 @@ View Market <ChevronRight className="w-4 h-4" />
 };
 
 // 3. Pages
-const HomePage = ({ setActivePage }) => {
-const topMarkets = MARKETS.sort((a, b) => b.edge - a.edge).slice(0, 3);
+const HomePage = ({ setActivePage, liveMarkets }) => {
+const topMarkets = liveMarkets.slice(0, 3);
 
 const steps = [
 { icon: <Search className="w-6 h-6 text-blue-400" />, title: "Scan Markets", desc: "Our AI continuously monitors thousands of Polymarket prediction contracts 24/7." },
@@ -246,7 +247,13 @@ View all markets <ArrowRight className="w-4 h-4" />
 </button>
 </div>
 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-{topMarkets.map(market => <SignalCard key={market.id} market={market} />)}
+{topMarkets.map((market, index) => (
+  <div key={index} className="p-4 border rounded-lg bg-gray-900">
+    <h3 className="text-lg font-semibold">{market.title}</h3>
+    <p>Market Probability: {market.marketProb}%</p>
+    <p>Volume: {market.volume}</p>
+  </div>
+))}
 </div>
 </section>
 
@@ -408,6 +415,17 @@ Disclaimer: Prediction markets involve high risk. PolySignalAI provides data ana
 
 // --- MAIN APP ---
 export default function App() {
+    const [liveMarkets, setLiveMarkets] = useState([]);
+
+useEffect(() => {
+  async function loadMarkets() {
+    const markets = await fetchPolymarketMarkets();
+    console.log("LIVE MARKETS:", markets);
+    setLiveMarkets(markets);
+  }
+
+  loadMarkets();
+}, []);
 const [activePage, setActivePage] = useState('home');
 
 return (
@@ -421,7 +439,12 @@ return (
  `}} />
 <Navbar activePage={activePage} setActivePage={setActivePage} />
 <main className="w-full">
-{activePage === 'home' && <HomePage setActivePage={setActivePage} />}
+{activePage === "home" && (
+  <HomePage
+    setActivePage={setActivePage}
+    liveMarkets={liveMarkets}
+  />
+)}
 {activePage === 'crypto' && <CryptoSignalsPage />}
 {activePage === 'all' && <AllMarketsPage />}
 </main>
